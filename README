@@ -1,7 +1,7 @@
 # FLUX.2-klein-4B Image Editing Guide
 
 ## Model
-- **Model**: `black-forest-labs/FLUX.2-klein-4B`
+- **Model**: `technicalheist/FLUX.2-klein-4B`
 - **Pipeline**: `Flux2KleinPipeline` (diffusers)
 - **License**: Apache 2.0
 - **Size**: 4 billion parameters (~8 GB in bf16)
@@ -39,7 +39,7 @@ from diffusers import Flux2KleinPipeline
 from diffusers.utils import load_image
 
 pipe = Flux2KleinPipeline.from_pretrained(
-    "black-forest-labs/FLUX.2-klein-4B",
+    "technicalheist/FLUX.2-klein-4B",
     torch_dtype=torch.bfloat16,
     low_cpu_mem_usage=True,
 )
