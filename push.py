@@ -50,9 +50,18 @@ DEST = "/kaggle/working/flux-image-editing"
 token = ""
 try:
     from kaggle_secrets import UserSecretsClient
-    token = UserSecretsClient().get_secret("GITHUB_TOKEN")
-except Exception:
-    print("no GITHUB_TOKEN secret -> trying an anonymous clone (public repos only)")
+    _client = UserSecretsClient()
+    try:
+        token = _client.get_secret("GITHUB_TOKEN")
+    except Exception:
+        try:
+            print("attached secrets:", list(_client.get_secrets().keys()))
+        except Exception as exc:
+            print("could not list secrets:", exc)
+except Exception as exc:
+    print("kaggle_secrets unavailable:", exc)
+if not token:
+    print("no GITHUB_TOKEN -> anonymous clone (public repos only)")
 
 url = f"https://x-access-token:{token}@github.com/{REPO}.git" if token else f"https://github.com/{REPO}.git"
 subprocess.run(["git", "clone", "--depth", "1", url, DEST], check=True)
