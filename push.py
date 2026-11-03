@@ -7,8 +7,8 @@
     python push.py --download   # fetch the run output into kaggle/outputs/
 
 The notebook clones this repo from GitHub, so there is no Kaggle dataset.
-Private repo: add a `GITHUB_TOKEN` secret in the notebook settings on kaggle.com.
-Public repo: nothing to do, the anonymous clone works.
+The read-only token is read from ../.github_token and embedded in the private notebook.
+
 
 Every push targets the same kernel id, so Kaggle appends a version to the same
 notebook instead of creating a new one.
@@ -47,21 +47,7 @@ except ImportError:                                # pipeline not in the release
 # Code comes from GitHub, not a Kaggle dataset.
 REPO = "technicalheist/flux-image-editing"
 DEST = "/kaggle/working/flux-image-editing"
-token = ""
-try:
-    from kaggle_secrets import UserSecretsClient
-    _client = UserSecretsClient()
-    try:
-        token = _client.get_secret("GITHUB_TOKEN")
-    except Exception:
-        try:
-            print("attached secrets:", list(_client.get_secrets().keys()))
-        except Exception as exc:
-            print("could not list secrets:", exc)
-except Exception as exc:
-    print("kaggle_secrets unavailable:", exc)
-if not token:
-    print("no GITHUB_TOKEN -> anonymous clone (public repos only)")
+token = "__GITHUB_TOKEN__"   # private notebook; read-only, scoped to the 3 repos
 
 url = f"https://x-access-token:{token}@github.com/{REPO}.git" if token else f"https://github.com/{REPO}.git"
 subprocess.run(["git", "clone", "--depth", "1", url, DEST], check=True)
@@ -128,6 +114,16 @@ def sync_code(commit: bool = True) -> None:
         git("push", "-u", "origin", branch)
 
 
+def github_token() -> str:
+    path = PROJECT.parent / ".github_token"
+    if not path.exists():
+        raise SystemExit(f"missing token file: {path}")
+    token = path.read_text(encoding="utf-8").strip()
+    if not token:
+        raise SystemExit(f"empty token file: {path}")
+    return token
+
+
 def notebook() -> dict:
     main_src = (PROJECT / "main.py").read_text(encoding="utf-8")
 
@@ -145,7 +141,7 @@ def notebook() -> dict:
                              f"in the last code cell and use *Save & Run All* -- Kaggle "
                              f"appends a new version of this notebook.\n"),
             cell("markdown", "## Setup (dependencies, clone, GPU)\n"),
-            cell("code", SETUP.strip("\n") + "\n"),
+            cell("code", SETUP.replace("__GITHUB_TOKEN__", github_token()).strip("\n") + "\n"),
             cell("markdown", "## Parameters + run (`main.py`)\n"),
             cell("code", main_src),
             cell("markdown", "## Output\n"),
