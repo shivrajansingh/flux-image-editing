@@ -28,7 +28,7 @@ KAGGLE = PROJECT / "kaggle"
 KERNEL_ID = "bindassnix/flux-image-editing"
 TITLE = "Flux Image Editing"
 REPO = "technicalheist/flux-image-editing"
-DEST = "/kaggle/working/flux-image-editing"
+DEST = "/kaggle/temp/flux-image-editing"
 
 SETUP = r"""
 import glob, os, pathlib, subprocess, sys
@@ -46,7 +46,7 @@ except ImportError:                                # pipeline not in the release
 
 # Code comes from GitHub, not a Kaggle dataset.
 REPO = "technicalheist/flux-image-editing"
-DEST = "/kaggle/working/flux-image-editing"
+DEST = "/kaggle/temp/flux-image-editing"
 token = "__GITHUB_TOKEN__"   # private notebook; read-only, scoped to the 3 repos
 
 url = f"https://x-access-token:{token}@github.com/{REPO}.git" if token else f"https://github.com/{REPO}.git"
