@@ -47,5 +47,5 @@ python push.py --force      # re-upload the code dataset even if unchanged
 
 Each push appends a version to the same notebook
 (<https://www.kaggle.com/code/bindassnix/flux-image-editing>) and runs on GPU
-T4 x2. Code travels as the private dataset `bindassnix/flux-image-editing-code`;
-the upload is skipped automatically when nothing changed.
+T4 x2. The notebook clones `technicalheist/flux-image-editing` from GitHub; the
+read-only token is read from `../.github_token` and embedded in the private notebook.
