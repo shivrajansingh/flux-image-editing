@@ -1,86 +1,51 @@
-# FLUX.2-klein-4B Image Editing Guide
+# FLUX.2-klein-4B image editing / generation
 
-## Model
-- **Model**: `technicalheist/FLUX.2-klein-4B`
-- **Pipeline**: `Flux2KleinPipeline` (diffusers)
-- **License**: Apache 2.0
-- **Size**: 4 billion parameters (~8 GB in bf16)
-- **Requires**: diffusers >= 0.39.0 (git version may be needed)
+Edit an image, or generate a new one from a prompt, with
+`technicalheist/FLUX.2-klein-4B` (diffusers `Flux2KleinPipeline`).
 
-## Hardware Requirements
-- **Minimum**: 8 GB VRAM (with `enable_model_cpu_offload()`)
-- **Comfortable**: 12-16 GB VRAM
-- **Tested on**: 1x Tesla T4 (14.6 GB) with CPU offload
+## Layout
 
-## Setup
+```
+main.py                 constants + entry point
+src/flux_edit/
+  settings.py           Settings dataclass
+  pipeline.py           load + run (text-to-image or edit)
+images/image.png        sample input
+push.py                 publish to Kaggle
+kaggle/                 generated notebook, metadata, downloaded outputs
+```
 
-### Dependencies
+## Run
+
 ```bash
-pip install torch diffusers transformers accelerate pillow
+python main.py
 ```
 
-For git version of diffusers (if pipeline is not in release):
+| Constant | Meaning |
+|---|---|
+| `GENERATE_NEW_IMAGE` | `True` -> text-to-image, `INPUT_IMAGE` is ignored. `False` -> edit `INPUT_IMAGE`. |
+| `INPUT_IMAGE` | Reference image, resolved against this folder (or `$PROJECT_DIR`). |
+| `PROMPT` | Edit instruction or generation prompt. |
+| `OUTPUT_DIR`, `OUTPUT_NAME` | Resolved against the current directory. |
+| `WIDTH`, `HEIGHT`, `STEPS`, `GUIDANCE`, `SEED`, `DTYPE` | Sampling knobs. |
+| `MODEL_ID` | Hugging Face repo to load. |
+
+Requirements: `pip install torch diffusers transformers accelerate pillow`
+(diffusers >= 0.39 for `Flux2KleinPipeline`).
+
+Memory: the pipeline uses `enable_model_cpu_offload()` + attention slicing, so a
+16 GB T4 works at 512x512. `1024x1024` needs more VRAM.
+
+## Kaggle
+
 ```bash
-pip install git+https://github.com/huggingface/diffusers.git
+python push.py              # upload code if it changed, push + run on GPU
+python push.py --wait       # block until the run finishes
+python push.py --download   # fetch /kaggle/working/output into kaggle/outputs/
+python push.py --force      # re-upload the code dataset even if unchanged
 ```
 
-### Authentication
-For gated models, export your HuggingFace token:
-```bash
-export HF_TOKEN=hf_your_token_here
-```
-
-## Usage
-
-### Basic Script
-```python
-import torch
-from diffusers import Flux2KleinPipeline
-from diffusers.utils import load_image
-
-pipe = Flux2KleinPipeline.from_pretrained(
-    "technicalheist/FLUX.2-klein-4B",
-    torch_dtype=torch.bfloat16,
-    low_cpu_mem_usage=True,
-)
-pipe.enable_model_cpu_offload()  # essential for T4/12GB GPUs
-pipe.enable_attention_slicing()  # reduces peak memory
-
-image = load_image("input.png")
-edited = pipe(
-    image=image,
-    prompt="your editing instruction here",
-    height=512,       # 1024 works with more VRAM
-    width=512,
-    guidance_scale=1.0,
-    num_inference_steps=4,  # 4-8 steps recommended
-).images[0]
-edited.save("output.png")
-```
-
-### Inference Parameters
-| Parameter | Default | Notes |
-|-----------|---------|-------|
-| `height`/`width` | 512 | 1024 needs ~16 GB VRAM |
-| `num_inference_steps` | 4 | Higher = better quality, slower |
-| `guidance_scale` | 1.0 | 1.0 is typical for this model |
-
-### Memory Optimization Tips
-- `enable_model_cpu_offload()` — offloads unused components to CPU (saves ~4-6 GB)
-- `enable_attention_slicing()` — computes attention in slices (saves ~2-3 GB)
-- Use 512x512 instead of 1024x1024 (saves ~4 GB in attention intermediates)
-- `torch_dtype=torch.bfloat16` — half precision (saves ~50% model memory)
-
-### GPU Memory Usage Breakdown (512x512, 4 steps, with offload)
-| Component | VRAM |
-|-----------|------|
-| Transformer (bf16) | ~8 GB |
-| Attention intermediates | ~2-3 GB |
-| Text encoder (transient) | ~2 GB |
-| **Total** | ~10-12 GB |
-
-## Notes
-- The model has **no built-in content filters or safety checkers**
-- Cached locally at `~/.cache/huggingface/` after first download
-- Inference takes ~1 minute on T4 (4 steps, 512x512)
-- Prompt describes the desired edit; the model modifies the input image accordingly
+Each push appends a version to the same notebook
+(<https://www.kaggle.com/code/bindassnix/flux-image-editing>) and runs on GPU
+T4 x2. Code travels as the private dataset `bindassnix/flux-image-editing-code`;
+the upload is skipped automatically when nothing changed.
